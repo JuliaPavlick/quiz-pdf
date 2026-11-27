@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questões do PDF</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M10 16.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body>
+<header>
+  <div class="marca">
+    <div class="marca-icone" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </div>
+    <div>
+      <h1>Questões do PDF</h1>
+      <small>Pratique com o seu material de estudo</small>
+    </div>
+  </div>
+  <button id="btn-novo" class="btn-secundario" hidden>Novo material</button>
+</header>
+
+<main>
+  <!-- 1. Envio -->
+  <section id="tela-envio">
+    <div class="titulo-tela">
+      <h2>Transforme seu material em exercícios</h2>
+      <p>Envie apostilas ou documentação em PDF. Saem questões de assinalar e exercícios de código com correção automática.</p>
+    </div>
+    <div class="cartao envio-corpo">
+      <label id="area-upload" for="arquivo">
+        <input type="file" id="arquivo" accept="application/pdf,.pdf" multiple>
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <strong id="nome-arquivo">Clique ou arraste seus PDFs aqui</strong>
+        <span>Até 10 arquivos, 50 MB no total</span>
+      </label>
+      <ul id="lista-arquivos" hidden></ul>
+
+      <div class="opcoes">
+        <div class="rotulo">Quantidade<small>de 1 a 20 questões</small></div>
+        <div>
+          <div class="contador">
+            <button type="button" id="menos" aria-label="Menos uma questão">−</button>
+            <input type="number" id="total" min="1" max="20" value="8" aria-label="Quantidade de questões">
+            <button type="button" id="mais" aria-label="Mais uma questão">+</button>
+          </div>
+        </div>
+
+        <div class="rotulo">Exercícios de código<small>linguagem da resposta</small></div>
+        <div class="segmentado" id="linguagem" role="group" aria-label="Linguagem dos exercícios de código">
+          <button type="button" data-valor="sql" aria-pressed="true">SQL</button>
+          <button type="button" data-valor="python" aria-pressed="false">Python</button>
+        </div>
+
+        <div class="rotulo">Mistura<small>assinalar × código</small></div>
+        <div class="mistura">
+          <input type="range" id="pct-codigo" min="0" max="100" step="10" value="70" aria-label="Porcentagem de exercícios de código">
+          <div class="barra-mistura"><div class="a" id="barra-a"></div><div class="c" id="barra-c"></div></div>
+          <div class="legenda-mistura">
+            <span><i class="ponto assinalar"></i><b id="qtd-assinalar">0</b> de assinalar</span>
+            <span><i class="ponto codigo"></i><b id="qtd-codigo">0</b> de <span id="nome-linguagem">SQL</span></span>
+          </div>
+        </div>
+      </div>
+
+      <p id="erro-envio" class="erro" hidden></p>
+      <button id="btn-gerar" class="btn-primario btn-grande" disabled>Gerar questões</button>
+    </div>
+  </section>
+
+  <!-- 2. Carregando -->
+  <section id="tela-carregando" class="cartao" hidden>
+    <div class="spinner"></div>
+    <p id="msg-carregando">Lendo o PDF…</p>
+    <div class="barra"><div id="barra-progresso"></div></div>
+    <p id="aviso-carregando" class="aviso" hidden></p>
+    <p class="dica">O modelo roda no seu computador. A primeira questão aparece em alguns segundos, e as outras chegam enquanto você responde.</p>
+    <button id="btn-cancelar" class="btn-secundario">Cancelar</button>
+  </section>
+
+  <!-- 3. Questões -->
+  <section id="tela-questoes" hidden>
+    <aside class="cartao lateral">
+      <div class="placar-lateral">
+        <div class="linha"><span>Respondidas</span><b id="qtd-respondidas">0 / 0</b></div>
+        <div class="progresso"><div class="ok" id="prog-ok"></div><div class="nok" id="prog-nok"></div></div>
+        <div class="linha"><span>Acertos</span><b id="qtd-acertos">0</b></div>
+      </div>
+      <nav id="lista-questoes" aria-label="Questões"></nav>
+      <div class="acoes-laterais">
+        <button id="btn-resumo" class="btn-primario">Ver resumo</button>
+        <button id="btn-mais" class="btn-secundario" hidden>+ Gerar mais questões</button>
+      </div>
+      <div class="atalhos">
+        <span><kbd>A</kbd>–<kbd>D</kbd> responder</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> navegar</span>
+        <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> executar testes</span>
+      </div>
+    </aside>
+
+    <div class="principal">
+      <div id="status-geracao" class="aviso" hidden></div>
+      <article id="questao" class="cartao"></article>
+      <div class="navegacao">
+        <button id="btn-anterior" class="btn-secundario">← Anterior</button>
+        <button id="btn-proxima" class="btn-secundario">Próxima →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Resumo -->
+  <section id="tela-resumo" class="cartao" hidden></section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
